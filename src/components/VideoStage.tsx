@@ -1,0 +1,352 @@
+import { useRef, type ChangeEvent, type RefObject } from 'react';
+import {
+  Camera,
+  Crosshair,
+  Pause,
+  Play,
+  Sparkles,
+  Square,
+  Upload,
+  Video,
+} from 'lucide-react';
+import type { VideoSourceType } from '../hooks/useStressMonitor';
+import type { DemoAvatarId } from '../services/demo3DRenderer';
+import type {
+  CalibrationBaseline,
+  SignalDiagnostics,
+  TemporalAssessment,
+} from '../types/stress';
+import { SIGNAL_DEFINITIONS } from '../vision/signalExtractor';
+
+export type VideoViewMode = 'camera-trace' | 'trace-only' | 'video-only';
+
+interface VideoStageProps {
+  videoRef: RefObject<HTMLVideoElement>;
+  canvasRef: RefObject<HTMLCanvasElement>;
+  sourceType: VideoSourceType;
+  isPaused: boolean;
+  modelStatus: 'idle' | 'loading' | 'ready' | 'error';
+  modelMessage: string;
+  errorMessage: string | null;
+  viewMode: VideoViewMode;
+  onChangeViewMode: (mode: VideoViewMode) => void;
+  isCalibrating: boolean;
+  calibrationSecondsLeft: number;
+  baseline: CalibrationBaseline;
+  diagnostics: SignalDiagnostics | null;
+  assessment: TemporalAssessment | null;
+  onStartWebcam: () => void;
+  onUploadVideo: (file: File) => void;
+  onStartDemo: () => void;
+  demoAvatar: DemoAvatarId;
+  isDemoLoading: boolean;
+  onChangeDemoAvatar: (avatar: DemoAvatarId) => void;
+  onTogglePause: () => void;
+  onStop: () => void;
+  onStartCalibration: () => void;
+}
+
+const VIEW_MODES: { value: VideoViewMode; label: string }[] = [
+  { value: 'camera-trace', label: 'Camera + Trace' },
+  { value: 'trace-only', label: 'Trace Only' },
+  { value: 'video-only', label: 'Video Only' },
+];
+
+export function VideoStage({
+  videoRef,
+  canvasRef,
+  sourceType,
+  isPaused,
+  modelStatus,
+  modelMessage,
+  errorMessage,
+  viewMode,
+  onChangeViewMode,
+  isCalibrating,
+  calibrationSecondsLeft,
+  baseline,
+  diagnostics,
+  assessment,
+  onStartWebcam,
+  onUploadVideo,
+  onStartDemo,
+  demoAvatar,
+  isDemoLoading,
+  onChangeDemoAvatar,
+  onTogglePause,
+  onStop,
+  onStartCalibration,
+}: VideoStageProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      onUploadVideo(file);
+      e.target.value = '';
+    }
+  };
+
+  const activeSignals = assessment?.activeConfirmedIds ?? [];
+
+  return (
+    <div className="liquid-glass flex flex-col overflow-hidden rounded-3xl">
+      {/* Frosted Stage Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`inline-flex h-2 w-2 rounded-full ${
+              sourceType !== 'none' && !isPaused
+                ? 'animate-pulse bg-emerald-300/90'
+                : sourceType !== 'none'
+                  ? 'bg-amber-200/90'
+                  : 'bg-zinc-600'
+            }`}
+          />
+          <span className="text-[13px] font-semibold text-zinc-100">
+            {sourceType === 'webcam'
+              ? 'Live Camera'
+              : sourceType === 'video'
+                ? 'Demo Video'
+                : sourceType === 'demo'
+                  ? 'Interactive Demo'
+                  : 'Workstation Camera'}
+          </span>
+
+          {sourceType !== 'none' && (
+            <div className="hidden items-center gap-1.5 text-[11px] text-zinc-400 sm:flex">
+              <LockDot active={Boolean(diagnostics?.faceDetected)} label="Face" />
+              <LockDot active={(diagnostics?.handsDetected ?? 0) > 0} label="Hands" />
+              <LockDot active={Boolean(diagnostics?.poseDetected)} label="Posture" />
+            </div>
+          )}
+        </div>
+
+        {sourceType !== 'none' && (
+          <div className="flex flex-wrap items-center gap-2">
+            {sourceType === 'demo' && (
+              <div className="liquid-pill flex items-center rounded-full p-0.5">
+                {(['male', 'female'] as DemoAvatarId[]).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onChangeDemoAvatar(id)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize transition ${
+                      demoAvatar === id
+                        ? 'bg-white/[0.14] text-white'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {id === 'male' ? 'Employee A' : 'Employee B'}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Segmented Frosted View Mode */}
+            <div className="liquid-pill flex items-center rounded-full p-0.5">
+              {VIEW_MODES.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  onClick={() => onChangeViewMode(m.value)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                    viewMode === m.value
+                      ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={onStartCalibration}
+              disabled={isCalibrating}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition disabled:opacity-60 ${
+                baseline.isDefault
+                  ? 'border-white/20 bg-white/[0.1] text-white hover:bg-white/[0.16]'
+                  : 'border-white/[0.08] bg-white/[0.04] text-zinc-300 hover:bg-white/[0.09] hover:text-white'
+              }`}
+              title="Sit upright for 5 seconds to personalize posture baseline"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              {isCalibrating
+                ? `${calibrationSecondsLeft}s`
+                : baseline.isDefault
+                  ? 'Calibrate'
+                  : 'Recalibrate'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onTogglePause}
+              className="inline-flex items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] p-1.5 text-zinc-300 transition hover:bg-white/[0.1] hover:text-white"
+              title={isPaused ? 'Resume' : 'Pause'}
+            >
+              {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={onStop}
+              className="inline-flex items-center gap-1 rounded-full border border-rose-300/25 bg-rose-300/10 px-3 py-1 text-xs font-medium text-rose-200 transition hover:bg-rose-300/20"
+            >
+              <Square className="h-3 w-3" />
+              Stop
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Video + Canvas Viewport */}
+      <div className="relative aspect-video w-full overflow-hidden bg-black/50">
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-contain opacity-0"
+        />
+        <canvas
+          ref={canvasRef}
+          className={`pointer-events-none absolute inset-0 z-10 h-full w-full object-contain ${
+            sourceType === 'none' ? 'opacity-0' : 'opacity-100'
+          }`}
+        />
+
+        {/* 3D Avatar Loading Pill */}
+        {sourceType === 'demo' && isDemoLoading && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-xs">
+            <div className="liquid-glass rounded-full px-5 py-2.5 text-xs font-medium text-zinc-200">
+              Loading 3D Office Avatar...
+            </div>
+          </div>
+        )}
+
+        {/* Calibration Glass Card */}
+        {isCalibrating && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/45 backdrop-blur-md">
+            <div className="liquid-glass rounded-3xl px-7 py-5 text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
+                Neutral Posture Calibration
+              </p>
+              <p className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
+                {calibrationSecondsLeft}s
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                Sit comfortably upright looking straight at your screen.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Active Confirmed Detection Pills Overlay */}
+        {sourceType !== 'none' && activeSignals.length > 0 && !isCalibrating && (
+          <div className="pointer-events-none absolute left-3.5 top-3.5 z-20 flex max-w-[90%] flex-wrap gap-1.5">
+            {activeSignals.map((id) => {
+              const st = assessment?.signals[id];
+              const sec = st ? (st.currentBoutMs / 1000).toFixed(1) : '0.0';
+              return (
+                <span
+                  key={id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/35 bg-zinc-950/75 px-3 py-1 text-xs font-medium text-rose-100 shadow-lg backdrop-blur-xl"
+                >
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-300" />
+                  {SIGNAL_DEFINITIONS[id].shortLabel} · {sec}s
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Idle / Welcome State */}
+        {sourceType === 'none' && (
+          <div className="relative z-20 flex h-full flex-col items-center justify-center p-6 text-center">
+            <div className="liquid-glass-subtle mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl text-zinc-200">
+              <Video className="h-5 w-5" />
+            </div>
+            <h2 className="text-lg font-semibold tracking-tight text-white">
+              Ready to Monitor Stress &amp; Posture
+            </h2>
+            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-zinc-400 sm:text-sm">
+              Detects sustained slouching, hand-on-forehead gestures, restlessness, and facial
+              tension locally on your device.
+            </p>
+
+            <div className="mt-3.5 flex flex-wrap justify-center gap-1.5 text-[11px] text-zinc-300">
+              <span className="liquid-pill rounded-full px-3 py-1">Posture &amp; Slump</span>
+              <span className="liquid-pill rounded-full px-3 py-1">Hand on Forehead</span>
+              <span className="liquid-pill rounded-full px-3 py-1">Eye &amp; Brow Tension</span>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onStartWebcam}
+                disabled={modelStatus === 'loading'}
+                className="inline-flex items-center gap-2 rounded-full bg-white/95 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-white disabled:opacity-60"
+              >
+                <Camera className="h-4 w-4" />
+                {modelStatus === 'loading' ? 'Loading AI...' : 'Start Live Camera'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={modelStatus === 'loading'}
+                className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white disabled:opacity-60"
+              >
+                <Upload className="h-4 w-4" />
+                Upload Video
+              </button>
+
+              <button
+                type="button"
+                onClick={onStartDemo}
+                className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white"
+                title="Run a built-in stress escalation walkthrough without a camera"
+              >
+                <Sparkles className="h-4 w-4 text-sky-200" />
+                Interactive Demo
+              </button>
+            </div>
+
+            {modelStatus === 'loading' && (
+              <p className="mt-3 text-[11px] text-zinc-400">{modelMessage}</p>
+            )}
+
+            {errorMessage && (
+              <div className="mt-4 max-w-md rounded-2xl border border-rose-300/30 bg-rose-300/10 px-4 py-2.5 text-xs text-rose-100">
+                {errorMessage}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="video/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+    </div>
+  );
+}
+
+function LockDot({ active, label }: { active: boolean; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-0.5">
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          active ? 'bg-emerald-300/90' : 'bg-zinc-600'
+        }`}
+      />
+      <span>{label}</span>
+    </span>
+  );
+}
