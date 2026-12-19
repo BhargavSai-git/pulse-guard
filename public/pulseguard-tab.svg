@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="pgBg" x1="8" y1="6" x2="92" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3a424e" />
+      <stop offset="48%" stop-color="#141821" />
+      <stop offset="100%" stop-color="#1e2736" />
+    </linearGradient>
+    <linearGradient id="pgSheen" x1="18" y1="4" x2="58" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="pgWave" x1="18" y1="50" x2="82" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="40%" stop-color="#f0f9ff" />
+      <stop offset="70%" stop-color="#93c5fd" />
+      <stop offset="100%" stop-color="#e0f2fe" />
+    </linearGradient>
+    <path
+      id="pgSquircle"
+      d="M 28 4 H 72 C 88 4 96 12 96 28 V 72 C 96 88 88 96 72 96 H 28 C 12 96 4 88 4 72 V 28 C 4 12 12 4 28 4 Z"
+    />
+    <clipPath id="pgClip">
+      <use href="#pgSquircle" />
+    </clipPath>
+  </defs>
+
+  <use href="#pgSquircle" fill="url(#pgBg)" />
+  <g clip-path="url(#pgClip)">
+    <rect x="0" y="0" width="100" height="44" fill="url(#pgSheen)" />
+  </g>
+
+  <path
+    d="M17 50h9.5l5-10.5 5.4 16 7.2-32.5 7.4 46 6.8-30 5.4 15.5 3.6-4.5H83"
+    stroke="#60a5fa"
+    stroke-opacity="0.4"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M17 50h9.5l5-10.5 5.4 16 7.2-32.5 7.4 46 6.8-30 5.4 15.5 3.6-4.5H83"
+    stroke="url(#pgWave)"
+    stroke-width="5.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
