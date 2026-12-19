@@ -27,7 +27,7 @@ export function SessionHistoryTab({
 
   return (
     <div className="space-y-5">
-      <div className="liquid-glass flex flex-wrap items-center justify-between gap-3 rounded-3xl p-5">
+      <div className="liquid-glass flex flex-col justify-between gap-3 rounded-3xl p-4 sm:flex-row sm:flex-wrap sm:items-center sm:p-5">
         <div>
           <h2 className="text-base font-semibold text-white">Local Session History &amp; Reports</h2>
           <p className="text-xs text-zinc-400">
@@ -171,7 +171,65 @@ export function SessionHistoryTab({
         </div>
       ) : (
         <div className="liquid-glass overflow-hidden rounded-3xl">
-          <div className="overflow-x-auto">
+          {/* Mobile Card List */}
+          <div className="divide-y divide-white/[0.06] md:hidden">
+            {sessions.map((s) => {
+              const isSelected = selectedSession?.id === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSelectedSession(isSelected ? null : s)}
+                  className={`flex w-full flex-col gap-2 p-4 text-left text-xs transition ${
+                    isSelected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.03]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-zinc-100">
+                        {new Date(s.startedAt).toLocaleString()}
+                      </p>
+                      <p className="mt-0.5 text-[11px] capitalize text-zinc-400">
+                        {s.sourceType} · {s.durationSec}s
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                        s.peakStressScore >= 65
+                          ? 'border-rose-300/30 bg-rose-300/12 text-rose-100'
+                          : s.peakStressScore >= 35
+                            ? 'border-amber-200/30 bg-amber-200/10 text-amber-100'
+                            : 'border-emerald-300/25 bg-emerald-300/10 text-emerald-100'
+                      }`}
+                    >
+                      Peak {s.peakStressScore}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                    <span>Avg {s.avgStressScore}/100 · High {s.highStressDurationSec}s</span>
+                    <span className="inline-flex items-center gap-0.5 text-zinc-300">
+                      Details <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  {s.topTriggers.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {s.topTriggers.map((t) => (
+                        <span
+                          key={t.id}
+                          className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-300"
+                        >
+                          {t.label} ({t.count})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-white/[0.08] bg-white/[0.02] text-zinc-400">
                 <tr>

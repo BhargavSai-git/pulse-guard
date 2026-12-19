@@ -21,6 +21,14 @@ import type {
   TemporalAssessment,
   TimelinePoint,
 } from '../types/stress';
+import { createBackgroundTicker } from '../utils/backgroundTimer';
+import {
+  buildNotificationRemedySummary,
+  getNotificationPermission,
+  requestNotificationPermission,
+  sendStressNotification,
+  type NotificationPermissionState,
+} from '../utils/notifications';
 import { playGentleAlertChime } from '../utils/soundChime';
 import { drawVisionOverlay } from '../vision/canvasOverlay';
 import { LandmarkSmoother } from '../vision/landmarkSmoother';
@@ -55,7 +63,30 @@ interface CachedOverlayFrame {
   demoScene: DemoSceneState | null;
 }
 
-export function useStressMonitor() {
+export interface UseStressMonitorOptions {
+  onOpenBreakModal?: () => void;
+}
+
+const BG_PREF_KEY = 'pulseguard:background-enabled';
+const NOTIF_PREF_KEY = 'pulseguard:notifications-enabled';
+
+function loadBoolPref(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveBoolPref(key: string, value: boolean): void {
+  try {
+    window.localStorage.setItem(key, value ? '1' : '0');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function useStressMonitor(options: UseStressMonitorOptions = {}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -67,6 +98,13 @@ export function useStressMonitor() {
   const streamRef = useRef<MediaStream | null>(null);
   const videoUrlRef = useRef<string | null>(null);
   const rafRef = useRef<number | null>(null);
+  const bgTickerRef = useRef<{ stop: () => void } | null>(null);
+  const visibilityCleanupRef = useRef<(() => void) | null>(null);
+  const onOpenBreakModalRef = useRef(options.onOpenBreakModal);
+
+  useEffect(() => {
+    onOpenBreakModalRef.current = options.onOpenBreakModal;
+  }, [options.onOpenBreakModal]);
 
   const [modelStatus, setModelStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [modelMessage, setModelMessage] = useState<string>('Initializing AI models...');
@@ -76,6 +114,20 @@ export function useStressMonitor() {
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [traceOnly, setTraceOnly] = useState(false);
   const [soundChimeEnabled, setSoundChimeEnabled] = useState(false);
+  const [backgroundEnabled, setBackgroundEnabledState] = useState<boolean>(() =>
+    loadBoolPref(BG_PREF_KEY)
+  );
+  const [isRunningInBackground, setIsRunningInBackground] = useState(false);
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationPermissionState>(() => getNotificationPermission());
+  const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(
+    () => getNotificationPermission() === 'granted' && loadBoolPref(NOTIF_PREF_KEY)
+  );
+  const [isPipActive, setIsPipActive] = useState(false);
+  const pipSupported =
+    typeof document !== 'undefined' &&
+    'pictureInPictureEnabled' in document &&
+    Boolean((document as Document & { pictureInPictureEnabled?: boolean }).pictureInPictureEnabled);
   const [demoAvatar, setDemoAvatar] = useState<DemoAvatarId>('male');
   const [isDemoLoading, setIsDemoLoading] = useState(false);
 
@@ -97,6 +149,8 @@ export function useStressMonitor() {
   const showLandmarksRef = useRef(true);
   const traceOnlyRef = useRef(false);
   const soundChimeRef = useRef(false);
+  const backgroundEnabledRef = useRef(backgroundEnabled);
+  const notificationsEnabledRef = useRef(notificationsEnabled);
   const baselineRef = useRef<CalibrationBaseline>(DEFAULT_BASELINE);
   const sensitivityRef = useRef<SensitivityConfig>(DEFAULT_SENSITIVITY);
   const calibratingUntilRef = useRef<number | null>(null);
@@ -129,6 +183,29 @@ export function useStressMonitor() {
   useEffect(() => {
     soundChimeRef.current = soundChimeEnabled;
   }, [soundChimeEnabled]);
+
+  useEffect(() => {
+    backgroundEnabledRef.current = backgroundEnabled;
+    saveBoolPref(BG_PREF_KEY, backgroundEnabled);
+  }, [backgroundEnabled]);
+
+  useEffect(() => {
+    notificationsEnabledRef.current = notificationsEnabled;
+    saveBoolPref(NOTIF_PREF_KEY, notificationsEnabled);
+  }, [notificationsEnabled]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const onEnter = () => setIsPipActive(true);
+    const onLeave = () => setIsPipActive(false);
+    video.addEventListener('enterpictureinpicture', onEnter);
+    video.addEventListener('leavepictureinpicture', onLeave);
+    return () => {
+      video.removeEventListener('enterpictureinpicture', onEnter);
+      video.removeEventListener('leavepictureinpicture', onLeave);
+    };
+  }, []);
 
   useEffect(() => {
     baselineRef.current = baseline;
@@ -164,6 +241,10 @@ export function useStressMonitor() {
     void ensureModelsLoaded();
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      bgTickerRef.current?.stop();
+      bgTickerRef.current = null;
+      visibilityCleanupRef.current?.();
+      visibilityCleanupRef.current = null;
       streamRef.current?.getTracks().forEach((t) => t.stop());
       if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
       demo3DRendererRef.current?.dispose();
@@ -221,6 +302,14 @@ export function useStressMonitor() {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    bgTickerRef.current?.stop();
+    bgTickerRef.current = null;
+    visibilityCleanupRef.current?.();
+    visibilityCleanupRef.current = null;
+    setIsRunningInBackground(false);
+    if (typeof document !== 'undefined' && document.pictureInPictureElement) {
+      void document.exitPictureInPicture().catch(() => undefined);
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
@@ -321,8 +410,22 @@ export function useStressMonitor() {
       }
 
       if (newEvents.length > 0) {
-        if (soundChimeRef.current && newEvents.some((e) => e.type === 'high_stress_alert')) {
-          playGentleAlertChime();
+        const alertEvent = newEvents.find((e) => e.type === 'high_stress_alert');
+        if (alertEvent) {
+          if (soundChimeRef.current) {
+            playGentleAlertChime();
+          }
+          if (notificationsEnabledRef.current) {
+            sendStressNotification({
+              title: `PulseGuard · High Stress (${nextAssessment.stressScore}/100)`,
+              body: buildNotificationRemedySummary(
+                nextAssessment.activeConfirmedIds,
+                alertEvent.detail
+              ),
+              tag: 'pulseguard-high-stress',
+              onClick: () => onOpenBreakModalRef.current?.(),
+            });
+          }
         }
         setEvents((prev) => {
           const merged = [...newEvents.reverse(), ...prev].slice(0, 80);
@@ -367,6 +470,10 @@ export function useStressMonitor() {
 
   const startLoop = useCallback(() => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    bgTickerRef.current?.stop();
+    bgTickerRef.current = null;
+    visibilityCleanupRef.current?.();
+    visibilityCleanupRef.current = null;
 
     let lastInferPerfAt = 0;
     let lastDemoStepPerfAt = performance.now();
@@ -376,29 +483,25 @@ export function useStressMonitor() {
     let fpsWindowStart = performance.now();
     let currentInferFps = 0;
 
-    const tick = () => {
-      rafRef.current = requestAnimationFrame(tick);
-
+    const runStep = (drawFrame: boolean) => {
       const canvas = canvasRef.current;
-      if (!canvas) return;
-
       const perfNow = performance.now();
       const wallNow = Date.now();
       const isDemo = sourceTypeRef.current === 'demo';
 
       if (isDemo) {
-        if (canvas.width !== 960 || canvas.height !== 540) {
+        if (canvas && (canvas.width !== 960 || canvas.height !== 540)) {
           canvas.width = 960;
           canvas.height = 540;
         }
-        const frameDt = Math.min(100, perfNow - lastDemoStepPerfAt);
+        const frameDt = Math.min(500, perfNow - lastDemoStepPerfAt);
         lastDemoStepPerfAt = perfNow;
 
         if (!isPausedRef.current) {
           demoElapsedRef.current += frameDt;
           const scene = generateDemoScene(demoElapsedRef.current, wallNow);
-          if (perfNow - lastInferPerfAt >= 66) {
-            const dtMs = lastSampleTickRef.current ? Math.min(500, wallNow - lastSampleTickRef.current) : 66;
+          if (perfNow - lastInferPerfAt >= (drawFrame ? 66 : 250)) {
+            const dtMs = lastSampleTickRef.current ? Math.min(1000, wallNow - lastSampleTickRef.current) : 66;
             lastInferPerfAt = perfNow;
             lastSampleTickRef.current = wallNow;
             processExtractedFrame(scene.input, dtMs, wallNow, lastUiSyncRef, lastChartRef, scene);
@@ -410,6 +513,7 @@ export function useStressMonitor() {
           }
         }
 
+        if (!drawFrame || !canvas) return;
         const scene =
           cachedOverlayRef.current.demoScene ?? generateDemoScene(demoElapsedRef.current, wallNow);
         const rendered3D = demo3DRendererRef.current?.render(
@@ -440,13 +544,14 @@ export function useStressMonitor() {
       if (!video) return;
       if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return;
 
-      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+      if (canvas && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
       }
 
-      if (!isPausedRef.current && !video.paused && runner.isReady() && perfNow - lastInferPerfAt >= 66) {
-        const dtMs = lastSampleTickRef.current ? Math.min(500, wallNow - lastSampleTickRef.current) : 66;
+      const minInferInterval = drawFrame ? 66 : 250;
+      if (!isPausedRef.current && !video.paused && runner.isReady() && perfNow - lastInferPerfAt >= minInferInterval) {
+        const dtMs = lastSampleTickRef.current ? Math.min(1000, wallNow - lastSampleTickRef.current) : 66;
         lastInferPerfAt = perfNow;
         lastSampleTickRef.current = wallNow;
 
@@ -466,6 +571,7 @@ export function useStressMonitor() {
         }
       }
 
+      if (!drawFrame || !canvas) return;
       const smoothed = smootherRef.current.step(0.38);
       drawVisionOverlay(canvas, {
         video,
@@ -481,7 +587,58 @@ export function useStressMonitor() {
       });
     };
 
-    rafRef.current = requestAnimationFrame(tick);
+    const startForegroundLoop = () => {
+      bgTickerRef.current?.stop();
+      bgTickerRef.current = null;
+      setIsRunningInBackground(false);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      const tick = () => {
+        rafRef.current = requestAnimationFrame(tick);
+        runStep(true);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    const startBackgroundLoop = () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      bgTickerRef.current?.stop();
+      bgTickerRef.current = createBackgroundTicker(() => {
+        if (sourceTypeRef.current === 'none') return;
+        runStep(false);
+      }, 300);
+      setIsRunningInBackground(true);
+    };
+
+    const syncVisibilityMode = () => {
+      if (sourceTypeRef.current === 'none') return;
+      if (document.hidden) {
+        if (backgroundEnabledRef.current) {
+          startBackgroundLoop();
+        } else {
+          setIsRunningInBackground(false);
+        }
+      } else {
+        if (videoRef.current && sourceTypeRef.current !== 'demo' && !isPausedRef.current) {
+          void videoRef.current.play().catch(() => undefined);
+        }
+        lastDemoStepPerfAt = performance.now();
+        startForegroundLoop();
+      }
+    };
+
+    document.addEventListener('visibilitychange', syncVisibilityMode);
+    visibilityCleanupRef.current = () => {
+      document.removeEventListener('visibilitychange', syncVisibilityMode);
+    };
+
+    if (document.hidden && backgroundEnabledRef.current) {
+      startBackgroundLoop();
+    } else {
+      startForegroundLoop();
+    }
   }, [processExtractedFrame]);
 
   const resetActiveMonitoringState = useCallback(() => {
@@ -721,6 +878,57 @@ export function useStressMonitor() {
     setAssessment((prev) => (prev ? { ...prev, activeAlert: null } : prev));
   }, []);
 
+  const setBackgroundEnabled = useCallback((next: boolean) => {
+    setBackgroundEnabledState(next);
+    backgroundEnabledRef.current = next;
+    saveBoolPref(BG_PREF_KEY, next);
+  }, []);
+
+  const togglePictureInPicture = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || sourceTypeRef.current === 'none' || sourceTypeRef.current === 'demo') return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (typeof video.requestPictureInPicture === 'function') {
+        await video.requestPictureInPicture();
+      }
+    } catch (err) {
+      console.warn('Picture-in-Picture unavailable:', err);
+    }
+  }, []);
+
+  const toggleNotifications = useCallback(async () => {
+    if (notificationsEnabledRef.current) {
+      setNotificationsEnabled(false);
+      return;
+    }
+    const perm = getNotificationPermission();
+    setNotificationPermission(perm);
+    if (perm === 'granted') {
+      setNotificationsEnabled(true);
+      return;
+    }
+    if (perm === 'default') {
+      const next = await requestNotificationPermission();
+      setNotificationPermission(next);
+      setNotificationsEnabled(next === 'granted');
+    }
+  }, []);
+
+  const sendTestNotification = useCallback(() => {
+    if (getNotificationPermission() !== 'granted') return;
+    sendStressNotification({
+      title: 'PulseGuard · High Stress Alert (Test)',
+      body: buildNotificationRemedySummary(
+        ['HAND_ON_FOREHEAD', 'NECK_RUB'],
+        'Sample alert: sustained stress posture detected.'
+      ),
+      tag: 'pulseguard-test-alert',
+      onClick: () => onOpenBreakModalRef.current?.(),
+    });
+  }, []);
+
   const clearHistory = useCallback(() => {
     clearAllStoredData();
     setSessions([]);
@@ -741,6 +949,16 @@ export function useStressMonitor() {
     setTraceOnly,
     soundChimeEnabled,
     setSoundChimeEnabled,
+    backgroundEnabled,
+    setBackgroundEnabled,
+    isRunningInBackground,
+    pipSupported,
+    isPipActive,
+    togglePictureInPicture,
+    notificationsEnabled,
+    notificationPermission,
+    toggleNotifications,
+    sendTestNotification,
     demoAvatar,
     isDemoLoading,
     changeDemoAvatar,

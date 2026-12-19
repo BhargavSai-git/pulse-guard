@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Bell,
+  BellOff,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Coffee,
+  HeartHandshake,
   Smile,
 } from 'lucide-react';
 import type { SignalId, TemporalAssessment } from '../types/stress';
+import type { NotificationPermissionState } from '../utils/notifications';
 import { SIGNAL_DEFINITIONS } from '../vision/signalExtractor';
 
 interface StressMeterPanelProps {
@@ -15,6 +19,9 @@ interface StressMeterPanelProps {
   windowSeconds: number;
   onDismissAlert: () => void;
   onStartGuidedBreak: () => void;
+  notificationsEnabled: boolean;
+  notificationPermission: NotificationPermissionState;
+  onToggleNotifications: () => void;
 }
 
 const ORDERED_SIGNALS: SignalId[] = [
@@ -35,6 +42,9 @@ export function StressMeterPanel({
   windowSeconds,
   onDismissAlert,
   onStartGuidedBreak,
+  notificationsEnabled,
+  notificationPermission,
+  onToggleNotifications,
 }: StressMeterPanelProps) {
   const [showAllSignals, setShowAllSignals] = useState(false);
 
@@ -79,12 +89,12 @@ export function StressMeterPanel({
   const visibleSignals = showAllSignals ? ORDERED_SIGNALS : activeOrVerifying;
 
   return (
-    <div className="liquid-glass flex h-full flex-col justify-between gap-4 rounded-3xl p-5">
+    <div className="liquid-glass flex h-full flex-col justify-between gap-4 rounded-3xl p-4 sm:p-5">
       <div className="space-y-4">
         {/* Wellness Alert Card */}
         {assessment?.activeAlert && (
           <div className="rounded-2xl border border-rose-300/25 bg-rose-300/[0.08] p-3.5 backdrop-blur-md">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-200" />
                 <div>
@@ -102,19 +112,19 @@ export function StressMeterPanel({
                   onDismissAlert();
                   onStartGuidedBreak();
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white transition hover:bg-white/20"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-1 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20 sm:w-auto sm:py-1 sm:text-[11px]"
               >
-                <Coffee className="h-3 w-3" />
-                Break
+                <Coffee className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+                Break &amp; Remedies
               </button>
             </div>
           </div>
         )}
 
         {/* Score Gauge + Mood */}
-        <div className="flex items-center gap-4">
-          <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
-            <svg className="h-28 w-28 -rotate-90" viewBox="0 0 120 120">
+        <div className="flex items-center gap-3.5 sm:gap-4">
+          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
+            <svg className="h-24 w-24 -rotate-90 sm:h-28 sm:w-28" viewBox="0 0 120 120">
               <circle
                 cx="60"
                 cy="60"
@@ -199,7 +209,7 @@ export function StressMeterPanel({
               onClick={() => setShowAllSignals((v) => !v)}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 transition hover:text-white"
             >
-              {showAllSignals ? 'Active only' : 'View all 9'}
+              {showAllSignals ? 'Active only' : `View all ${ORDERED_SIGNALS.length}`}
               {showAllSignals ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
@@ -258,6 +268,48 @@ export function StressMeterPanel({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Always-available Relief & Alert Quick Actions */}
+      <div className="flex flex-wrap gap-2 border-t border-white/[0.08] pt-3.5">
+        <button
+          type="button"
+          onClick={onStartGuidedBreak}
+          className="liquid-pill inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-zinc-100 transition hover:bg-white/[0.12]"
+        >
+          <HeartHandshake className="h-3.5 w-3.5 text-emerald-200" />
+          Reset &amp; Remedies
+        </button>
+        {notificationPermission !== 'unsupported' && (
+          <button
+            type="button"
+            onClick={onToggleNotifications}
+            disabled={notificationPermission === 'denied'}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium transition disabled:opacity-50 ${
+              notificationsEnabled
+                ? 'border-sky-300/30 bg-sky-300/15 text-sky-100'
+                : 'border-white/[0.1] bg-white/[0.04] text-zinc-300 hover:bg-white/[0.09]'
+            }`}
+            title={
+              notificationPermission === 'denied'
+                ? 'Notifications are blocked in your browser settings'
+                : 'Send browser notifications with stress-relief remedies'
+            }
+          >
+            {notificationsEnabled ? (
+              <Bell className="h-3.5 w-3.5" />
+            ) : (
+              <BellOff className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {notificationPermission === 'denied'
+                ? 'Blocked'
+                : notificationsEnabled
+                  ? 'Alerts On'
+                  : 'Alerts'}
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

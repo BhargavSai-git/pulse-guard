@@ -24,7 +24,9 @@ export function App() {
   const [tuningOpen, setTuningOpen] = useState(false);
   const [breakModalOpen, setBreakModalOpen] = useState(false);
 
-  const monitor = useStressMonitor();
+  const monitor = useStressMonitor({
+    onOpenBreakModal: () => setBreakModalOpen(true),
+  });
 
   const viewMode: VideoViewMode = !monitor.showLandmarks
     ? 'video-only'
@@ -54,9 +56,9 @@ export function App() {
         onOpenTuning={() => setTuningOpen(true)}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        <div className={activeTab === 'monitor' ? 'space-y-5' : 'hidden'}>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6">
+        <div className={activeTab === 'monitor' ? 'space-y-4 sm:space-y-5' : 'hidden'}>
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
             <div className="lg:col-span-7 xl:col-span-8">
               <VideoStage
                 videoRef={monitor.videoRef}
@@ -82,6 +84,12 @@ export function App() {
                 onTogglePause={monitor.togglePause}
                 onStop={monitor.stopMonitor}
                 onStartCalibration={monitor.startCalibration}
+                backgroundEnabled={monitor.backgroundEnabled}
+                isRunningInBackground={monitor.isRunningInBackground}
+                onToggleBackground={() => monitor.setBackgroundEnabled(!monitor.backgroundEnabled)}
+                pipSupported={monitor.pipSupported}
+                isPipActive={monitor.isPipActive}
+                onTogglePip={() => void monitor.togglePictureInPicture()}
               />
             </div>
 
@@ -91,6 +99,9 @@ export function App() {
                 windowSeconds={monitor.windowSeconds}
                 onDismissAlert={monitor.dismissAlert}
                 onStartGuidedBreak={() => setBreakModalOpen(true)}
+                notificationsEnabled={monitor.notificationsEnabled}
+                notificationPermission={monitor.notificationPermission}
+                onToggleNotifications={() => void monitor.toggleNotifications()}
               />
             </div>
           </div>
@@ -127,9 +138,9 @@ export function App() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-white/[0.06] py-3.5 text-center text-[11px] text-zinc-500">
-        <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-300/70" />
+      <footer className="border-t border-white/[0.06] px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] text-center text-[11px] text-zinc-500">
+        <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300/70" />
           Processed locally on your device — zero video frames are recorded or uploaded.
         </span>
       </footer>
@@ -147,6 +158,12 @@ export function App() {
             onChangeSensitivity={monitor.setSensitivity}
             soundChimeEnabled={monitor.soundChimeEnabled}
             onToggleSoundChime={() => monitor.setSoundChimeEnabled((v) => !v)}
+            backgroundEnabled={monitor.backgroundEnabled}
+            onToggleBackground={() => monitor.setBackgroundEnabled(!monitor.backgroundEnabled)}
+            notificationsEnabled={monitor.notificationsEnabled}
+            notificationPermission={monitor.notificationPermission}
+            onToggleNotifications={() => void monitor.toggleNotifications()}
+            onTestNotification={monitor.sendTestNotification}
           />
         )}
 
@@ -154,6 +171,7 @@ export function App() {
           <GuidedBreakModal
             open={breakModalOpen}
             onClose={() => setBreakModalOpen(false)}
+            activeSignalIds={monitor.assessment?.activeConfirmedIds ?? []}
           />
         )}
       </Suspense>

@@ -26,9 +26,9 @@ export function TimelineAndEvents({
   const [showBreakdown, setShowBreakdown] = useState(false);
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
       {/* Rolling Stress Timeline */}
-      <div className="liquid-glass rounded-3xl p-5 lg:col-span-2">
+      <div className="liquid-glass rounded-3xl p-4 sm:p-5 lg:col-span-2">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-white">Stress Over Time</h3>
@@ -50,7 +50,7 @@ export function TimelineAndEvents({
           </button>
         </div>
 
-        <div className="h-52 w-full">
+        <div className="h-44 w-full sm:h-52">
           {timeline.length < 2 ? (
             <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-white/[0.1] text-xs text-zinc-500">
               Start the camera or upload a video to view your stress curve...
@@ -130,7 +130,7 @@ export function TimelineAndEvents({
       </div>
 
       {/* Recent Activity Feed */}
-      <div className="liquid-glass flex flex-col rounded-3xl p-5">
+      <div className="liquid-glass flex flex-col rounded-3xl p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-white">
             <Bell className="h-4 w-4 text-zinc-300" />

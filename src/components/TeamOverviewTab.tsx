@@ -50,8 +50,8 @@ export function TeamOverviewTab({
   return (
     <div className="space-y-5">
       {/* Clean 2-Card Glass Summary */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="liquid-glass rounded-3xl p-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="liquid-glass rounded-3xl p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Team Average Stress</span>
             <Users className="h-4 w-4 text-zinc-300" />
@@ -62,7 +62,7 @@ export function TeamOverviewTab({
           <p className="mt-1 text-xs text-zinc-400">1 live feed + 4 simulated IT teammates</p>
         </div>
 
-        <div className="liquid-glass rounded-3xl p-5">
+        <div className="liquid-glass rounded-3xl p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>High-Stress Alerts</span>
             <AlertCircle className="h-4 w-4 text-rose-200" />

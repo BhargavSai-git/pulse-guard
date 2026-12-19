@@ -2,7 +2,9 @@ import { useRef, type ChangeEvent, type RefObject } from 'react';
 import {
   Camera,
   Crosshair,
+  EyeOff,
   Pause,
+  PictureInPicture2,
   Play,
   Sparkles,
   Square,
@@ -44,12 +46,18 @@ interface VideoStageProps {
   onTogglePause: () => void;
   onStop: () => void;
   onStartCalibration: () => void;
+  backgroundEnabled: boolean;
+  isRunningInBackground: boolean;
+  onToggleBackground: () => void;
+  pipSupported: boolean;
+  isPipActive: boolean;
+  onTogglePip: () => void;
 }
 
-const VIEW_MODES: { value: VideoViewMode; label: string }[] = [
-  { value: 'camera-trace', label: 'Camera + Trace' },
-  { value: 'trace-only', label: 'Trace Only' },
-  { value: 'video-only', label: 'Video Only' },
+const VIEW_MODES: { value: VideoViewMode; label: string; shortLabel: string }[] = [
+  { value: 'camera-trace', label: 'Camera + Trace', shortLabel: 'Cam+Trace' },
+  { value: 'trace-only', label: 'Trace Only', shortLabel: 'Trace' },
+  { value: 'video-only', label: 'Video Only', shortLabel: 'Video' },
 ];
 
 export function VideoStage({
@@ -76,6 +84,12 @@ export function VideoStage({
   onTogglePause,
   onStop,
   onStartCalibration,
+  backgroundEnabled,
+  isRunningInBackground,
+  onToggleBackground,
+  pipSupported,
+  isPipActive,
+  onTogglePip,
 }: VideoStageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -92,38 +106,45 @@ export function VideoStage({
   return (
     <div className="liquid-glass flex flex-col overflow-hidden rounded-3xl">
       {/* Frosted Stage Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            className={`inline-flex h-2 w-2 rounded-full ${
-              sourceType !== 'none' && !isPaused
-                ? 'animate-pulse bg-emerald-300/90'
-                : sourceType !== 'none'
-                  ? 'bg-amber-200/90'
-                  : 'bg-zinc-600'
-            }`}
-          />
-          <span className="text-[13px] font-semibold text-zinc-100">
-            {sourceType === 'webcam'
-              ? 'Live Camera'
-              : sourceType === 'video'
-                ? 'Demo Video'
-                : sourceType === 'demo'
-                  ? 'Interactive Demo'
-                  : 'Workstation Camera'}
-          </span>
+      <div className="flex flex-col gap-2.5 border-b border-white/[0.08] px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-flex h-2 w-2 rounded-full ${
+                sourceType !== 'none' && !isPaused
+                  ? 'animate-pulse bg-emerald-300/90'
+                  : sourceType !== 'none'
+                    ? 'bg-amber-200/90'
+                    : 'bg-zinc-600'
+              }`}
+            />
+            <span className="text-[13px] font-semibold text-zinc-100">
+              {sourceType === 'webcam'
+                ? 'Live Camera'
+                : sourceType === 'video'
+                  ? 'Demo Video'
+                  : sourceType === 'demo'
+                    ? 'Interactive Demo'
+                    : 'Workstation Camera'}
+            </span>
+            {isRunningInBackground && (
+              <span className="rounded-full border border-sky-300/25 bg-sky-300/10 px-2 py-0.5 text-[10px] font-medium text-sky-100">
+                Background
+              </span>
+            )}
+          </div>
 
           {sourceType !== 'none' && (
-            <div className="hidden items-center gap-1.5 text-[11px] text-zinc-400 sm:flex">
+            <div className="flex items-center gap-1 text-[10px] text-zinc-400 sm:gap-1.5 sm:text-[11px]">
               <LockDot active={Boolean(diagnostics?.faceDetected)} label="Face" />
               <LockDot active={(diagnostics?.handsDetected ?? 0) > 0} label="Hands" />
-              <LockDot active={Boolean(diagnostics?.poseDetected)} label="Posture" />
+              <LockDot active={Boolean(diagnostics?.poseDetected)} label="Pose" />
             </div>
           )}
         </div>
 
         {sourceType !== 'none' && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {sourceType === 'demo' && (
               <div className="liquid-pill flex items-center rounded-full p-0.5">
                 {(['male', 'female'] as DemoAvatarId[]).map((id) => (
@@ -131,7 +152,7 @@ export function VideoStage({
                     key={id}
                     type="button"
                     onClick={() => onChangeDemoAvatar(id)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize transition ${
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap capitalize transition ${
                       demoAvatar === id
                         ? 'bg-white/[0.14] text-white'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -150,22 +171,53 @@ export function VideoStage({
                   key={m.value}
                   type="button"
                   onClick={() => onChangeViewMode(m.value)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                  className={`rounded-full px-2 py-1 text-[11px] font-medium whitespace-nowrap transition sm:px-2.5 ${
                     viewMode === m.value
                       ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  {m.label}
+                  <span className="sm:hidden">{m.shortLabel}</span>
+                  <span className="hidden sm:inline">{m.label}</span>
                 </button>
               ))}
             </div>
 
             <button
               type="button"
+              onClick={onToggleBackground}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition ${
+                backgroundEnabled
+                  ? 'border-sky-300/35 bg-sky-300/15 text-sky-100'
+                  : 'border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:bg-white/[0.09] hover:text-zinc-200'
+              }`}
+              title="Keep monitoring stress using a background worker when you switch tabs"
+            >
+              <EyeOff className="h-3 w-3" />
+              {backgroundEnabled ? 'BG On' : 'BG'}
+            </button>
+
+            {pipSupported && (sourceType === 'webcam' || sourceType === 'video') && (
+              <button
+                type="button"
+                onClick={onTogglePip}
+                className={`inline-flex items-center justify-center rounded-full border p-1.5 transition ${
+                  isPipActive
+                    ? 'border-emerald-300/35 bg-emerald-300/15 text-emerald-100'
+                    : 'border-white/[0.08] bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
+                }`}
+                title={isPipActive ? 'Close Picture-in-Picture' : 'Float Camera (Picture-in-Picture)'}
+                aria-label="Toggle Picture-in-Picture"
+              >
+                <PictureInPicture2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+
+            <button
+              type="button"
               onClick={onStartCalibration}
               disabled={isCalibrating}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition disabled:opacity-60 ${
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition disabled:opacity-60 sm:gap-1.5 sm:px-3 sm:text-xs ${
                 baseline.isDefault
                   ? 'border-white/20 bg-white/[0.1] text-white hover:bg-white/[0.16]'
                   : 'border-white/[0.08] bg-white/[0.04] text-zinc-300 hover:bg-white/[0.09] hover:text-white'
@@ -185,6 +237,7 @@ export function VideoStage({
               onClick={onTogglePause}
               className="inline-flex items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] p-1.5 text-zinc-300 transition hover:bg-white/[0.1] hover:text-white"
               title={isPaused ? 'Resume' : 'Pause'}
+              aria-label={isPaused ? 'Resume monitoring' : 'Pause monitoring'}
             >
               {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             </button>
@@ -192,7 +245,7 @@ export function VideoStage({
             <button
               type="button"
               onClick={onStop}
-              className="inline-flex items-center gap-1 rounded-full border border-rose-300/25 bg-rose-300/10 px-3 py-1 text-xs font-medium text-rose-200 transition hover:bg-rose-300/20"
+              className="inline-flex items-center gap-1 rounded-full border border-rose-300/25 bg-rose-300/10 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-rose-200 transition hover:bg-rose-300/20 sm:px-3 sm:text-xs"
             >
               <Square className="h-3 w-3" />
               Stop
@@ -202,7 +255,13 @@ export function VideoStage({
       </div>
 
       {/* Video + Canvas Viewport */}
-      <div className="relative aspect-video w-full overflow-hidden bg-black/50">
+      <div
+        className={`relative w-full overflow-hidden bg-black/50 ${
+          sourceType === 'none'
+            ? 'min-h-[360px] sm:min-h-0 sm:aspect-video'
+            : 'aspect-[4/3] sm:aspect-video'
+        }`}
+      >
         <video
           ref={videoRef}
           autoPlay
@@ -282,12 +341,12 @@ export function VideoStage({
               <span className="liquid-pill rounded-full px-3 py-1">Eye &amp; Brow Tension</span>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-5 flex w-full max-w-sm flex-col items-stretch justify-center gap-2.5 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <button
                 type="button"
                 onClick={onStartWebcam}
                 disabled={modelStatus === 'loading'}
-                className="inline-flex items-center gap-2 rounded-full bg-white/95 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-white disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-white/95 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-white disabled:opacity-60"
               >
                 <Camera className="h-4 w-4" />
                 {modelStatus === 'loading' ? 'Loading AI...' : 'Start Live Camera'}
@@ -297,7 +356,7 @@ export function VideoStage({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={modelStatus === 'loading'}
-                className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white disabled:opacity-60"
+                className="liquid-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white disabled:opacity-60"
               >
                 <Upload className="h-4 w-4" />
                 Upload Video
@@ -306,7 +365,7 @@ export function VideoStage({
               <button
                 type="button"
                 onClick={onStartDemo}
-                className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white"
+                className="liquid-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white"
                 title="Run a built-in stress escalation walkthrough without a camera"
               >
                 <Sparkles className="h-4 w-4 text-sky-200" />

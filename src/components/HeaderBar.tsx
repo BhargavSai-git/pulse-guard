@@ -16,54 +16,54 @@ export function HeaderBar({
   onOpenTuning,
 }: HeaderBarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-zinc-950/55 backdrop-blur-2xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-zinc-950/60 pt-[env(safe-area-inset-top)] backdrop-blur-2xl">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
         {/* Brand */}
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] shadow-inner">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] shadow-inner sm:h-9 sm:w-9 sm:rounded-2xl">
             <Activity className="h-4 w-4 text-zinc-100" />
           </div>
-          <span className="text-[15px] font-semibold tracking-tight text-white">
+          <span className="hidden text-[15px] font-semibold tracking-tight text-white sm:inline">
             PulseGuard
           </span>
         </div>
 
         {/* Liquid Glass Pill Navigation */}
-        <nav className="liquid-pill flex items-center gap-1 rounded-full p-1">
+        <nav className="liquid-pill flex min-w-0 items-center gap-0.5 rounded-full p-1 sm:gap-1">
           <button
             type="button"
             onClick={() => onTabChange('monitor')}
-            className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition sm:text-[13px] ${
+            className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition sm:gap-1.5 sm:px-4 sm:text-[13px] ${
               activeTab === 'monitor'
                 ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <Activity className="h-3.5 w-3.5" />
+            <Activity className="h-3.5 w-3.5 shrink-0" />
             Monitor
           </button>
           <button
             type="button"
             onClick={() => onTabChange('team')}
-            className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition sm:text-[13px] ${
+            className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition sm:gap-1.5 sm:px-4 sm:text-[13px] ${
               activeTab === 'team'
                 ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <Users className="h-3.5 w-3.5" />
+            <Users className="h-3.5 w-3.5 shrink-0" />
             Team
           </button>
           <button
             type="button"
             onClick={() => onTabChange('history')}
-            className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition sm:text-[13px] ${
+            className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition sm:gap-1.5 sm:px-4 sm:text-[13px] ${
               activeTab === 'history'
                 ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <History className="h-3.5 w-3.5" />
+            <History className="h-3.5 w-3.5 shrink-0" />
             History
           </button>
         </nav>
@@ -72,8 +72,9 @@ export function HeaderBar({
         <button
           type="button"
           onClick={onOpenTuning}
-          className="liquid-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white"
-          title="Settings, Observation Window & Live Diagnostics"
+          className="liquid-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white sm:gap-2 sm:px-3.5"
+          title="Settings, Background Mode & Alerts"
+          aria-label="Open Settings"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-400" />
           <span className="hidden sm:inline">Settings</span>

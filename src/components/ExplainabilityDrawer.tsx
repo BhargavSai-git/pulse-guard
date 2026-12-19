@@ -1,10 +1,11 @@
-import { RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { Bell, BellOff, EyeOff, RotateCcw, Send, Volume2, VolumeX, X } from 'lucide-react';
 import type {
   CalibrationBaseline,
   ObservationWindowSec,
   SensitivityConfig,
   SignalDiagnostics,
 } from '../types/stress';
+import type { NotificationPermissionState } from '../utils/notifications';
 import { DEFAULT_SENSITIVITY } from '../vision/signalExtractor';
 
 interface ExplainabilityDrawerProps {
@@ -18,6 +19,12 @@ interface ExplainabilityDrawerProps {
   onChangeSensitivity: (next: SensitivityConfig) => void;
   soundChimeEnabled: boolean;
   onToggleSoundChime: () => void;
+  backgroundEnabled: boolean;
+  onToggleBackground: () => void;
+  notificationsEnabled: boolean;
+  notificationPermission: NotificationPermissionState;
+  onToggleNotifications: () => void;
+  onTestNotification: () => void;
 }
 
 const WINDOW_OPTIONS: { value: ObservationWindowSec; label: string; desc: string }[] = [
@@ -37,12 +44,18 @@ export function ExplainabilityDrawer({
   onChangeSensitivity,
   soundChimeEnabled,
   onToggleSoundChime,
+  backgroundEnabled,
+  onToggleBackground,
+  notificationsEnabled,
+  notificationPermission,
+  onToggleNotifications,
+  onTestNotification,
 }: ExplainabilityDrawerProps) {
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm">
-      <div className="flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-zinc-950/80 backdrop-blur-3xl shadow-2xl">
+      <div className="flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-zinc-950/88 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-3xl">
         <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-white">Settings &amp; Diagnostics</h2>
@@ -83,29 +96,103 @@ export function ExplainabilityDrawer({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={onToggleSoundChime}
-              className="liquid-glass-subtle flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs transition hover:bg-white/[0.06]"
-            >
-              <span className="flex items-center gap-2 text-zinc-200">
-                {soundChimeEnabled ? (
-                  <Volume2 className="h-4 w-4 text-sky-200" />
-                ) : (
-                  <VolumeX className="h-4 w-4 text-zinc-500" />
-                )}
-                Gentle Audio Chime on High Stress
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                  soundChimeEnabled
-                    ? 'bg-white/20 text-white'
-                    : 'bg-white/[0.06] text-zinc-400'
-                }`}
+            <div className="space-y-2 border-t border-white/[0.08] pt-4">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Background Camera &amp; Alerts
+              </h3>
+
+              <button
+                type="button"
+                onClick={onToggleBackground}
+                className="liquid-glass-subtle flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs transition hover:bg-white/[0.06]"
               >
-                {soundChimeEnabled ? 'On' : 'Muted'}
-              </span>
-            </button>
+                <span className="flex items-center gap-2 text-zinc-200">
+                  <EyeOff
+                    className={`h-4 w-4 shrink-0 ${
+                      backgroundEnabled ? 'text-sky-200' : 'text-zinc-500'
+                    }`}
+                  />
+                  <span>Run Camera in Background</span>
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    backgroundEnabled ? 'bg-sky-300/20 text-sky-100' : 'bg-white/[0.06] text-zinc-400'
+                  }`}
+                >
+                  {backgroundEnabled ? 'On' : 'Off'}
+                </span>
+              </button>
+              <p className="px-1 text-[11px] leading-snug text-zinc-500">
+                Uses a lightweight Web Worker ticker when you switch tabs (skipping canvas drawing).
+                Tip: use Picture-in-Picture on desktop; mobile OS lock screens may pause cameras.
+              </p>
+
+              <button
+                type="button"
+                onClick={onToggleNotifications}
+                disabled={notificationPermission === 'denied' || notificationPermission === 'unsupported'}
+                className="liquid-glass-subtle flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs transition hover:bg-white/[0.06] disabled:opacity-55"
+              >
+                <span className="flex items-center gap-2 text-zinc-200">
+                  {notificationsEnabled ? (
+                    <Bell className="h-4 w-4 shrink-0 text-emerald-200" />
+                  ) : (
+                    <BellOff className="h-4 w-4 shrink-0 text-zinc-500" />
+                  )}
+                  <span>High-Stress Notifications &amp; Remedies</span>
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    notificationsEnabled
+                      ? 'bg-emerald-300/20 text-emerald-100'
+                      : 'bg-white/[0.06] text-zinc-400'
+                  }`}
+                >
+                  {notificationPermission === 'unsupported'
+                    ? 'N/A'
+                    : notificationPermission === 'denied'
+                      ? 'Blocked'
+                      : notificationsEnabled
+                        ? 'On'
+                        : 'Off'}
+                </span>
+              </button>
+
+              {notificationPermission === 'granted' && (
+                <button
+                  type="button"
+                  onClick={onTestNotification}
+                  className="liquid-pill inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:bg-white/[0.1]"
+                >
+                  <Send className="h-3 w-3 text-sky-200" />
+                  Send Test Notification
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onToggleSoundChime}
+                className="liquid-glass-subtle flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs transition hover:bg-white/[0.06]"
+              >
+                <span className="flex items-center gap-2 text-zinc-200">
+                  {soundChimeEnabled ? (
+                    <Volume2 className="h-4 w-4 shrink-0 text-sky-200" />
+                  ) : (
+                    <VolumeX className="h-4 w-4 shrink-0 text-zinc-500" />
+                  )}
+                  Gentle Audio Chime on High Stress
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    soundChimeEnabled
+                      ? 'bg-white/20 text-white'
+                      : 'bg-white/[0.06] text-zinc-400'
+                  }`}
+                >
+                  {soundChimeEnabled ? 'On' : 'Muted'}
+                </span>
+              </button>
+            </div>
           </section>
 
           {/* Sensitivity Sliders */}
