@@ -1,23 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <defs>
-    <linearGradient id="pgBg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#323a46" />
-      <stop offset="48%" stop-color="#12161f" />
-      <stop offset="100%" stop-color="#1a2433" />
+    <linearGradient id="pgBg" x1="8" y1="6" x2="92" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3a424e" />
+      <stop offset="48%" stop-color="#141821" />
+      <stop offset="100%" stop-color="#1e2736" />
     </linearGradient>
-    <linearGradient id="pgSheen" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14" />
+    <linearGradient id="pgSheen" x1="18" y1="4" x2="58" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
     </linearGradient>
-    <linearGradient id="pgWave" x1="16" y1="50" x2="84" y2="50" gradientUnits="userSpaceOnUse">
+    <linearGradient id="pgRim" x1="6" y1="6" x2="94" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.6" />
+      <stop offset="42%" stop-color="#ffffff" stop-opacity="0.15" />
+      <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.38" />
+    </linearGradient>
+    <linearGradient id="pgWave" x1="18" y1="50" x2="82" y2="50" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#60a5fa" />
       <stop offset="40%" stop-color="#f0f9ff" />
       <stop offset="70%" stop-color="#93c5fd" />
       <stop offset="100%" stop-color="#e0f2fe" />
     </linearGradient>
+    <!-- Authentic Apple rounded-square squircle -->
     <path
       id="pgSquircle"
-      d="M 24 0 H 76 C 92 0 100 8 100 24 V 76 C 100 92 92 100 76 100 H 24 C 8 100 0 92 0 76 V 24 C 0 8 8 0 24 0 Z"
+      d="M 28 4 H 72 C 88 4 96 12 96 28 V 72 C 96 88 88 96 72 96 H 28 C 12 96 4 88 4 72 V 28 C 4 12 12 4 28 4 Z"
     />
     <clipPath id="pgClip">
       <use href="#pgSquircle" />
@@ -26,21 +32,24 @@
 
   <use href="#pgSquircle" fill="url(#pgBg)" />
   <g clip-path="url(#pgClip)">
-    <rect x="0" y="0" width="100" height="46" fill="url(#pgSheen)" />
+    <rect x="0" y="0" width="100" height="44" fill="url(#pgSheen)" />
   </g>
+  <use href="#pgSquircle" stroke="url(#pgRim)" stroke-width="2.4" />
 
+  <!-- Soft blue halo -->
   <path
-    d="M15 50h10.5l5.2-11 5.6 16.5 7.5-33.5 7.6 47 7-30.5 5.6 16 3.7-4.5H85"
+    d="M17 50h9.5l5-10.5 5.4 16 7.2-32.5 7.4 46 6.8-30 5.4 15.5 3.6-4.5H83"
     stroke="#60a5fa"
-    stroke-opacity="0.42"
-    stroke-width="10.5"
+    stroke-opacity="0.4"
+    stroke-width="10"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
+  <!-- Crisp foreground waveform -->
   <path
-    d="M15 50h10.5l5.2-11 5.6 16.5 7.5-33.5 7.6 47 7-30.5 5.6 16 3.7-4.5H85"
+    d="M17 50h9.5l5-10.5 5.4 16 7.2-32.5 7.4 46 6.8-30 5.4 15.5 3.6-4.5H83"
     stroke="url(#pgWave)"
-    stroke-width="5.6"
+    stroke-width="5.2"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
