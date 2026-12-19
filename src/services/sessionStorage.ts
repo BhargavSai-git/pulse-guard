@@ -80,6 +80,12 @@ export function exportSessionsAsJSON(sessions: SessionRecord[], events: StressEv
   );
 }
 
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
 export function exportSessionsAsCSV(sessions: SessionRecord[]): void {
   const headers = [
     'Session ID',
@@ -94,20 +100,22 @@ export function exportSessionsAsCSV(sessions: SessionRecord[]): void {
     'Top Triggers',
   ];
 
-  const rows = sessions.map((s) => [
-    s.id,
-    new Date(s.startedAt).toISOString(),
-    s.durationSec,
-    s.sourceType,
-    s.windowSeconds,
-    s.avgStressScore,
-    s.peakStressScore,
-    s.highStressDurationSec,
-    s.eventsCount,
-    `"${s.topTriggers.map((t) => `${t.label} (${t.count})`).join('; ')}"`,
-  ]);
+  const rows = sessions.map((s) =>
+    [
+      s.id,
+      new Date(s.startedAt).toISOString(),
+      s.durationSec,
+      s.sourceType,
+      s.windowSeconds,
+      s.avgStressScore,
+      s.peakStressScore,
+      s.highStressDurationSec,
+      s.eventsCount,
+      s.topTriggers.map((t) => `${t.label} (${t.count})`).join('; '),
+    ].map(escapeCsvCell)
+  );
 
-  const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  const csv = [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.join(','))].join('\n');
   triggerDownload(
     `pulseguard-sessions-${new Date().toISOString().slice(0, 10)}.csv`,
     csv,

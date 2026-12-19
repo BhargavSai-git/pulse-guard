@@ -33,7 +33,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --config.dangerously-allow-all-builds=true
+        run: pnpm install --frozen-lockfile
 
       - name: Run tests
         run: pnpm test
