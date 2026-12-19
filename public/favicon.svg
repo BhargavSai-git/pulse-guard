@@ -6,9 +6,9 @@
       <stop offset="100%" stop-color="#1f2733" />
     </linearGradient>
     <linearGradient id="rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.5)" />
-      <stop offset="45%" stop-color="rgba(255,255,255,0.12)" />
-      <stop offset="100%" stop-color="rgba(147,197,253,0.28)" />
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.32" />
     </linearGradient>
     <linearGradient id="wave" x1="10" y1="32" x2="54" y2="32" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#60a5fa" />
@@ -16,21 +16,21 @@
       <stop offset="68%" stop-color="#93c5fd" />
       <stop offset="100%" stop-color="#f0f9ff" />
     </linearGradient>
-    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
-      <feGaussianBlur stdDeviation="2.2" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.5" />
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#rim)" stroke-width="2" />
+  <path
+    d="M11 32h6l3.2-6.5 3.6 10 4.8-20.5 4.8 29 4.5-19 3.6 10 2.5-3H53"
+    stroke="#60a5fa"
+    stroke-opacity="0.45"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
   <path
     d="M11 32h6l3.2-6.5 3.6 10 4.8-20.5 4.8 29 4.5-19 3.6 10 2.5-3H53"
     stroke="url(#wave)"
     stroke-width="3.2"
     stroke-linecap="round"
     stroke-linejoin="round"
-    filter="url(#glow)"
   />
 </svg>
