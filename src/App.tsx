@@ -1,6 +1,7 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { HeaderBar, type ActiveTab } from './components/HeaderBar';
+import { ShowcasePage } from './components/ShowcasePage';
 import { StressMeterPanel } from './components/StressMeterPanel';
 import { TimelineAndEvents } from './components/TimelineAndEvents';
 import { VideoStage, type VideoViewMode } from './components/VideoStage';
@@ -19,7 +20,44 @@ const GuidedBreakModal = lazy(() =>
   import('./components/GuidedBreakModal').then((m) => ({ default: m.GuidedBreakModal }))
 );
 
+function isMonitorHash(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hash.startsWith('#/monitor');
+}
+
 export function App() {
+  const [route, setRoute] = useState<'showcase' | 'monitor'>(() =>
+    isMonitorHash() ? 'monitor' : 'showcase'
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(isMonitorHash() ? 'monitor' : 'showcase');
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const launchMonitor = useCallback(() => {
+    window.location.hash = '#/monitor';
+    setRoute('monitor');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const goToShowcase = useCallback(() => {
+    window.location.hash = '#/';
+    setRoute('showcase');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  if (route === 'showcase') {
+    return <ShowcasePage onLaunchMonitor={launchMonitor} />;
+  }
+
+  return <MonitorApp onGoHome={goToShowcase} />;
+}
+
+function MonitorApp({ onGoHome }: { onGoHome: () => void }) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('monitor');
   const [tuningOpen, setTuningOpen] = useState(false);
   const [breakModalOpen, setBreakModalOpen] = useState(false);
@@ -47,6 +85,13 @@ export function App() {
     }
   };
 
+  const handleGoHome = () => {
+    if (monitor.sourceType !== 'none') {
+      monitor.stopMonitor();
+    }
+    onGoHome();
+  };
+
   return (
     <div className="flex min-h-screen flex-col text-zinc-100">
       <HeaderBar
@@ -54,6 +99,7 @@ export function App() {
         onTabChange={setActiveTab}
         modelStatus={monitor.modelStatus}
         onOpenTuning={() => setTuningOpen(true)}
+        onGoHome={handleGoHome}
       />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6">
@@ -77,10 +123,7 @@ export function App() {
                 assessment={monitor.assessment}
                 onStartWebcam={monitor.startWebcam}
                 onUploadVideo={monitor.loadVideoFile}
-                onStartDemo={() => void monitor.startDemoScenario()}
-                demoAvatar={monitor.demoAvatar}
-                isDemoLoading={monitor.isDemoLoading}
-                onChangeDemoAvatar={(a) => void monitor.changeDemoAvatar(a)}
+                onGoToDemo={handleGoHome}
                 onTogglePause={monitor.togglePause}
                 onStop={monitor.stopMonitor}
                 onStartCalibration={monitor.startCalibration}

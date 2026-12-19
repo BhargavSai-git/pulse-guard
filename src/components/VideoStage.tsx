@@ -1,18 +1,17 @@
 import { useRef, type ChangeEvent, type RefObject } from 'react';
 import {
+  ArrowLeft,
   Camera,
   Crosshair,
   EyeOff,
   Pause,
   PictureInPicture2,
   Play,
-  Sparkles,
   Square,
   Upload,
   Video,
 } from 'lucide-react';
 import type { VideoSourceType } from '../hooks/useStressMonitor';
-import type { DemoAvatarId } from '../services/demo3DRenderer';
 import type {
   CalibrationBaseline,
   SignalDiagnostics,
@@ -39,10 +38,7 @@ interface VideoStageProps {
   assessment: TemporalAssessment | null;
   onStartWebcam: () => void;
   onUploadVideo: (file: File) => void;
-  onStartDemo: () => void;
-  demoAvatar: DemoAvatarId;
-  isDemoLoading: boolean;
-  onChangeDemoAvatar: (avatar: DemoAvatarId) => void;
+  onGoToDemo: () => void;
   onTogglePause: () => void;
   onStop: () => void;
   onStartCalibration: () => void;
@@ -77,10 +73,7 @@ export function VideoStage({
   assessment,
   onStartWebcam,
   onUploadVideo,
-  onStartDemo,
-  demoAvatar,
-  isDemoLoading,
-  onChangeDemoAvatar,
+  onGoToDemo,
   onTogglePause,
   onStop,
   onStartCalibration,
@@ -145,25 +138,6 @@ export function VideoStage({
 
         {sourceType !== 'none' && (
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {sourceType === 'demo' && (
-              <div className="liquid-pill flex items-center rounded-full p-0.5">
-                {(['male', 'female'] as DemoAvatarId[]).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => onChangeDemoAvatar(id)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap capitalize transition ${
-                      demoAvatar === id
-                        ? 'bg-white/[0.14] text-white'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {id === 'male' ? 'Employee A' : 'Employee B'}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {/* Segmented Frosted View Mode */}
             <div className="liquid-pill flex items-center rounded-full p-0.5">
               {VIEW_MODES.map((m) => (
@@ -276,15 +250,6 @@ export function VideoStage({
           }`}
         />
 
-        {/* 3D Avatar Loading Pill */}
-        {sourceType === 'demo' && isDemoLoading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-xs">
-            <div className="liquid-glass rounded-full px-5 py-2.5 text-xs font-medium text-zinc-200">
-              Loading 3D Office Avatar...
-            </div>
-          </div>
-        )}
-
         {/* Calibration Glass Card */}
         {isCalibrating && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/45 backdrop-blur-md">
@@ -364,12 +329,11 @@ export function VideoStage({
 
               <button
                 type="button"
-                onClick={onStartDemo}
-                className="liquid-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.1] hover:text-white"
-                title="Run a built-in stress escalation walkthrough without a camera"
+                onClick={onGoToDemo}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-zinc-400 transition hover:text-white"
               >
-                <Sparkles className="h-4 w-4 text-sky-200" />
-                Interactive Demo
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to 3D Showcase
               </button>
             </div>
 

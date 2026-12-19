@@ -7,6 +7,7 @@ interface HeaderBarProps {
   onTabChange: (tab: ActiveTab) => void;
   modelStatus: 'idle' | 'loading' | 'ready' | 'error';
   onOpenTuning: () => void;
+  onGoHome: () => void;
 }
 
 export function HeaderBar({
@@ -14,19 +15,26 @@ export function HeaderBar({
   onTabChange,
   modelStatus,
   onOpenTuning,
+  onGoHome,
 }: HeaderBarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-zinc-950/60 pt-[env(safe-area-inset-top)] backdrop-blur-2xl">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
-        {/* Brand */}
-        <div className="flex shrink-0 items-center gap-2">
+        {/* Brand (Back to Showcase) */}
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="flex shrink-0 items-center gap-2 rounded-2xl transition hover:opacity-85"
+          title="Back to PulseGuard Showcase"
+          aria-label="Back to PulseGuard Showcase"
+        >
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] shadow-inner sm:h-9 sm:w-9 sm:rounded-2xl">
             <Activity className="h-4 w-4 text-zinc-100" />
           </div>
           <span className="hidden text-[15px] font-semibold tracking-tight text-white sm:inline">
             PulseGuard
           </span>
-        </div>
+        </button>
 
         {/* Liquid Glass Pill Navigation */}
         <nav className="liquid-pill flex min-w-0 items-center gap-0.5 rounded-full p-1 sm:gap-1">
