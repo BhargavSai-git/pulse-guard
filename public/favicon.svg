@@ -1,6 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="18" fill="#0b0d12"/>
-  <rect x="2" y="2" width="60" height="60" rx="16" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>
-  <path d="M12 34h10l5-14 8 24 6-14h11" stroke="#e4e4e7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="50" cy="14" r="4" fill="#6ee7b7"/>
+  <defs>
+    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#353b45" />
+      <stop offset="48%" stop-color="#141820" />
+      <stop offset="100%" stop-color="#1f2733" />
+    </linearGradient>
+    <linearGradient id="rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.5)" />
+      <stop offset="45%" stop-color="rgba(255,255,255,0.12)" />
+      <stop offset="100%" stop-color="rgba(147,197,253,0.28)" />
+    </linearGradient>
+    <linearGradient id="wave" x1="10" y1="32" x2="54" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="38%" stop-color="#e0f2fe" />
+      <stop offset="68%" stop-color="#93c5fd" />
+      <stop offset="100%" stop-color="#f0f9ff" />
+    </linearGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.5" />
+  <path
+    d="M11 32h6l3.2-6.5 3.6 10 4.8-20.5 4.8 29 4.5-19 3.6 10 2.5-3H53"
+    stroke="url(#wave)"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    filter="url(#glow)"
+  />
 </svg>

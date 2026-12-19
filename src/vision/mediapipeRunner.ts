@@ -9,35 +9,12 @@ import { getPublicAssetUrl } from '../utils/assetUrl';
 import type { RawLandmarkInput } from './signalExtractor';
 
 const LOCAL_WASM_PATH = getPublicAssetUrl('mediapipe/wasm');
-const CDN_WASM_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
 
 const MODEL_PATHS = {
-  pose: {
-    local: getPublicAssetUrl('mediapipe/models/pose_landmarker_lite.task'),
-    cdn: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
-  },
-  face: {
-    local: getPublicAssetUrl('mediapipe/models/face_landmarker.task'),
-    cdn: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task',
-  },
-  hand: {
-    local: getPublicAssetUrl('mediapipe/models/hand_landmarker.task'),
-    cdn: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task',
-  },
+  pose: getPublicAssetUrl('mediapipe/models/pose_landmarker_lite.task'),
+  face: getPublicAssetUrl('mediapipe/models/face_landmarker.task'),
+  hand: getPublicAssetUrl('mediapipe/models/hand_landmarker.task'),
 };
-
-async function assetExists(url: string): Promise<boolean> {
-  try {
-    const res = await fetch(url, { method: 'HEAD' });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-async function resolveAssetUrl(localUrl: string, cdnUrl: string): Promise<string> {
-  return (await assetExists(localUrl)) ? localUrl : cdnUrl;
-}
 
 export interface VisionDetectionResult {
   input: RawLandmarkInput;
@@ -67,16 +44,12 @@ export class MediaPipeRunner {
   }
 
   private async doInit(onProgress?: (status: string) => void): Promise<void> {
-    onProgress?.('Loading MediaPipe WASM runtime...');
-    const wasmExistsLocally = await assetExists(`${LOCAL_WASM_PATH}/vision_wasm_internal.js`);
-    const wasmRoot = wasmExistsLocally ? LOCAL_WASM_PATH : CDN_WASM_PATH;
-    const vision = await FilesetResolver.forVisionTasks(wasmRoot);
+    onProgress?.('Loading local MediaPipe WASM runtime...');
+    const vision = await FilesetResolver.forVisionTasks(LOCAL_WASM_PATH);
 
-    const [poseModel, faceModel, handModel] = await Promise.all([
-      resolveAssetUrl(MODEL_PATHS.pose.local, MODEL_PATHS.pose.cdn),
-      resolveAssetUrl(MODEL_PATHS.face.local, MODEL_PATHS.face.cdn),
-      resolveAssetUrl(MODEL_PATHS.hand.local, MODEL_PATHS.hand.cdn),
-    ]);
+    const poseModel = MODEL_PATHS.pose;
+    const faceModel = MODEL_PATHS.face;
+    const handModel = MODEL_PATHS.hand;
 
     onProgress?.('Initializing Pose Landmarker...');
     this.poseLandmarker = await this.createWithDelegateFallback((delegate) =>

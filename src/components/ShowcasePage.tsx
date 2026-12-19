@@ -17,6 +17,7 @@ import {
   UserCheck,
   Waves,
 } from 'lucide-react';
+import { getPublicAssetUrl } from '../utils/assetUrl';
 import { ALL_REMEDIES } from '../utils/notifications';
 import { SIGNAL_DEFINITIONS } from '../vision/signalExtractor';
 import type { SignalId } from '../types/stress';
@@ -122,54 +123,70 @@ export function ShowcasePage({ onLaunchMonitor }: ShowcasePageProps) {
       </header>
 
       <main id="top" className="flex-1">
-        {/* Hero Section */}
-        <section className="mx-auto max-w-5xl px-4 pb-12 pt-14 text-center sm:px-6 sm:pb-16 sm:pt-20">
-          <div className="liquid-pill mx-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-medium text-zinc-300">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
-            100% On-Device AI · Zero Video Uploads
-          </div>
+        {/* Hero Section with Human Wireframe Mesh */}
+        <section className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-16">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+            <div className="text-center lg:col-span-7 lg:text-left">
+              <div className="liquid-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-medium text-zinc-300">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                100% On-Device AI · Zero Video Uploads
+              </div>
 
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-6xl">
-            Spot workplace stress before burnout hits.
-          </h1>
+              <h1 className="mx-auto mt-5 max-w-2xl text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:mx-0 lg:text-6xl">
+                Spot workplace stress before burnout hits.
+              </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-zinc-400 sm:text-lg">
-            PulseGuard reads posture, stress gestures, facial tension, and restless movement right
-            in your browser — alerting you gently with guided remedies to reset fast.
-          </p>
+              <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base lg:mx-0 lg:text-lg">
+                PulseGuard reads posture, stress gestures, facial tension, and restless movement
+                right in your browser — alerting you gently with guided remedies to reset fast.
+              </p>
 
-          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={onLaunchMonitor}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-white/95 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-[0_0_40px_rgba(255,255,255,0.16)] transition hover:bg-white"
-            >
-              Launch Live Monitor
-              <ArrowRight className="h-4 w-4" />
-            </button>
+              <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
+                <button
+                  type="button"
+                  onClick={onLaunchMonitor}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-white/95 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-[0_0_40px_rgba(255,255,255,0.16)] transition hover:bg-white"
+                >
+                  Launch Live Monitor
+                  <ArrowRight className="h-4 w-4" />
+                </button>
 
-            <a
-              href="#demo"
-              className="liquid-pill inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-zinc-100 transition hover:bg-white/[0.1]"
-            >
-              <Sparkles className="h-4 w-4 text-sky-200" />
-              Watch 3D Demo
-            </a>
-          </div>
+                <a
+                  href="#demo"
+                  className="liquid-pill inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-zinc-100 transition hover:bg-white/[0.1]"
+                >
+                  <Sparkles className="h-4 w-4 text-sky-200" />
+                  Watch 3D Demo
+                </a>
+              </div>
 
-          {/* Minimal Metrics Strip */}
-          <div className="mx-auto mt-12 grid max-w-xl grid-cols-3 gap-2.5 sm:gap-4">
-            <div className="liquid-glass-subtle rounded-2xl px-3 py-3.5 sm:rounded-3xl sm:py-4">
-              <p className="text-xl font-semibold tracking-tight text-white sm:text-2xl">10</p>
-              <p className="mt-0.5 text-[10px] text-zinc-400 sm:text-xs">Stress Signals</p>
+              {/* Minimal Metrics Strip */}
+              <div className="mx-auto mt-10 grid max-w-lg grid-cols-3 gap-2.5 sm:gap-3.5 lg:mx-0">
+                <div className="liquid-glass-subtle rounded-2xl px-3 py-3 sm:rounded-3xl sm:py-3.5">
+                  <p className="text-xl font-semibold tracking-tight text-white sm:text-2xl">10</p>
+                  <p className="mt-0.5 text-[10px] text-zinc-400 sm:text-xs">Stress Signals</p>
+                </div>
+                <div className="liquid-glass-subtle rounded-2xl px-3 py-3 sm:rounded-3xl sm:py-3.5">
+                  <p className="text-xl font-semibold tracking-tight text-white sm:text-2xl">52</p>
+                  <p className="mt-0.5 text-[10px] text-zinc-400 sm:text-xs">Face Blendshapes</p>
+                </div>
+                <div className="liquid-glass-subtle rounded-2xl px-3 py-3 sm:rounded-3xl sm:py-3.5">
+                  <p className="text-xl font-semibold tracking-tight text-emerald-200 sm:text-2xl">0</p>
+                  <p className="mt-0.5 text-[10px] text-zinc-400 sm:text-xs">Frames Uploaded</p>
+                </div>
+              </div>
             </div>
-            <div className="liquid-glass-subtle rounded-2xl px-3 py-3.5 sm:rounded-3xl sm:py-4">
-              <p className="text-xl font-semibold tracking-tight text-white sm:text-2xl">52</p>
-              <p className="mt-0.5 text-[10px] text-zinc-400 sm:text-xs">Face Blendshapes</p>
-            </div>
-            <div className="liquid-glass-subtle rounded-2xl px-3 py-3.5 sm:rounded-3xl sm:py-4">
-              <p className="text-xl font-semibold tracking-tight text-emerald-200 sm:text-2xl">0</p>
-              <p className="mt-0.5 text-[10px] text-zinc-400 sm:text-xs">Frames Uploaded</p>
+
+            {/* Biometric Human Face Mesh Visual */}
+            <div className="mx-auto w-full max-w-xs sm:max-w-sm lg:col-span-5 lg:max-w-md">
+              <div className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-[#07080b] shadow-[0_0_80px_rgba(96,165,250,0.12)]">
+                <img
+                  src={getPublicAssetUrl('hero-face-mesh.jpg')}
+                  alt="Biometric 3D wireframe face mesh tracking visual"
+                  className="block aspect-square w-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-0 rounded-[2rem] shadow-[inset_0_0_48px_20px_#07080b]" />
+              </div>
             </div>
           </div>
         </section>
