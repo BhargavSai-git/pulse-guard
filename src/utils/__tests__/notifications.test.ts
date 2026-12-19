@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { triggerGentleHapticPulse } from '../haptics';
 import {
   buildNotificationRemedySummary,
   getRemediesForSignals,
@@ -37,5 +38,6 @@ describe('stress remedies and notifications', () => {
         body: 'Test body',
       })
     ).toBe(false);
+    expect(typeof triggerGentleHapticPulse()).toBe('boolean');
   });
 });

@@ -232,6 +232,21 @@ export function ShowcasePage({ onLaunchMonitor }: ShowcasePageProps) {
                   <div className="mt-4 space-y-2.5">
                     {card.signals.map((id) => {
                       const def = SIGNAL_DEFINITIONS[id];
+                      const impact =
+                        def.weight >= 0.85
+                          ? {
+                              label: 'High Impact',
+                              cls: 'border-rose-300/25 bg-rose-300/10 text-rose-100',
+                            }
+                          : def.weight >= 0.7
+                            ? {
+                                label: 'Core Signal',
+                                cls: 'border-amber-200/25 bg-amber-200/10 text-amber-100',
+                              }
+                            : {
+                                label: 'Supporting',
+                                cls: 'border-white/10 bg-white/[0.06] text-zinc-300',
+                              };
                       return (
                         <div
                           key={id}
@@ -241,8 +256,10 @@ export function ShowcasePage({ onLaunchMonitor }: ShowcasePageProps) {
                             <span className="text-xs font-semibold text-zinc-100">
                               {def.label}
                             </span>
-                            <span className="shrink-0 font-mono text-[10px] text-zinc-400">
-                              w={def.weight.toFixed(2)}
+                            <span
+                              className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${impact.cls}`}
+                            >
+                              {impact.label}
                             </span>
                           </div>
                           <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-400">

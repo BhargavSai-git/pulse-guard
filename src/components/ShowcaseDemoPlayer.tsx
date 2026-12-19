@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Sparkles } from 'lucide-react';
 import { TemporalStressEngine } from '../engine/temporalStressEngine';
 import type { Demo3DRenderer, DemoAvatarId } from '../services/demo3DRenderer';
-import { generateDemoScene, type DemoSceneState } from '../services/demoScenario';
+import { generateDemoScene, DEMO_DURATION_MS, type DemoSceneState } from '../services/demoScenario';
 import type { TemporalAssessment } from '../types/stress';
 import { drawVisionOverlay } from '../vision/canvasOverlay';
 import { LandmarkSmoother } from '../vision/landmarkSmoother';
@@ -49,6 +49,7 @@ export function ShowcaseDemoPlayer() {
   const [traceOnly, setTraceOnly] = useState(false);
   const [phaseIndex, setPhaseIndex] = useState(1);
   const [phaseLabel, setPhaseLabel] = useState('1/9 · Calm Focused Coding');
+  const [cycleSec, setCycleSec] = useState(0);
   const [assessment, setAssessment] = useState<TemporalAssessment | null>(null);
 
   useEffect(() => {
@@ -146,6 +147,7 @@ export function ShowcaseDemoPlayer() {
           lastUiSync = wallNow;
           setPhaseIndex(scene.phaseIndex);
           setPhaseLabel(scene.phaseLabel);
+          setCycleSec(scene.cycleSec);
           setAssessment(next);
           void dtMs;
         }
@@ -224,6 +226,7 @@ export function ShowcaseDemoPlayer() {
     latestAssessmentRef.current = lastAssessment;
     setPhaseIndex(sceneNow.phaseIndex);
     setPhaseLabel(sceneNow.phaseLabel);
+    setCycleSec(sceneNow.cycleSec);
     setAssessment(lastAssessment);
     setIsPaused(false);
   };
@@ -330,13 +333,32 @@ export function ShowcaseDemoPlayer() {
         )}
       </div>
 
-      {/* Interactive 9-Phase Chapter Bar */}
+      {/* Interactive 9-Phase Chapter Bar + 60s Scrub Slider */}
       <div className="border-t border-white/[0.08] px-4 py-3.5 sm:px-5">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium text-zinc-200">{phaseLabel}</span>
-          <span className="text-[11px] text-zinc-400">
-            Mood: <span className="text-zinc-200">{assessment?.emotion ?? 'Calm / Focused'}</span>
-          </span>
+          <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+            <span className="font-mono text-zinc-300">
+              {String(Math.floor(cycleSec)).padStart(2, '0')}s / {DEMO_DURATION_MS / 1000}s
+            </span>
+            <span>
+              Mood: <span className="text-zinc-200">{assessment?.emotion ?? 'Calm / Focused'}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Slim Interactive Progress Scrub Bar */}
+        <div className="mb-3 flex items-center gap-2">
+          <input
+            type="range"
+            min={0}
+            max={DEMO_DURATION_MS / 1000 - 0.1}
+            step={0.5}
+            value={cycleSec}
+            onChange={(e) => handleJumpToPhase(parseFloat(e.target.value))}
+            aria-label="Scrub 60-second demo timeline"
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.12] accent-white"
+          />
         </div>
 
         <div className="flex gap-1.5 overflow-x-auto pb-1">

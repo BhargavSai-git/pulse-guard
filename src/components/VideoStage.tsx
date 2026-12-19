@@ -26,6 +26,7 @@ interface VideoStageProps {
   canvasRef: RefObject<HTMLCanvasElement>;
   sourceType: VideoSourceType;
   isPaused: boolean;
+  isAway: boolean;
   modelStatus: 'idle' | 'loading' | 'ready' | 'error';
   modelMessage: string;
   errorMessage: string | null;
@@ -33,6 +34,8 @@ interface VideoStageProps {
   onChangeViewMode: (mode: VideoViewMode) => void;
   isCalibrating: boolean;
   calibrationSecondsLeft: number;
+  showCalibrationPrompt: boolean;
+  onDismissCalibrationPrompt: () => void;
   baseline: CalibrationBaseline;
   diagnostics: SignalDiagnostics | null;
   assessment: TemporalAssessment | null;
@@ -61,6 +64,7 @@ export function VideoStage({
   canvasRef,
   sourceType,
   isPaused,
+  isAway,
   modelStatus,
   modelMessage,
   errorMessage,
@@ -68,6 +72,8 @@ export function VideoStage({
   onChangeViewMode,
   isCalibrating,
   calibrationSecondsLeft,
+  showCalibrationPrompt,
+  onDismissCalibrationPrompt,
   baseline,
   diagnostics,
   assessment,
@@ -104,7 +110,7 @@ export function VideoStage({
           <div className="flex items-center gap-2">
             <span
               className={`inline-flex h-2 w-2 rounded-full ${
-                sourceType !== 'none' && !isPaused
+                sourceType !== 'none' && !isPaused && !isAway
                   ? 'animate-pulse bg-emerald-300/90'
                   : sourceType !== 'none'
                     ? 'bg-amber-200/90'
@@ -116,11 +122,14 @@ export function VideoStage({
                 ? 'Live Camera'
                 : sourceType === 'video'
                   ? 'Demo Video'
-                  : sourceType === 'demo'
-                    ? 'Interactive Demo'
-                    : 'Workstation Camera'}
+                  : 'Workstation Camera'}
             </span>
-            {isRunningInBackground && (
+            {isAway && (
+              <span className="rounded-full border border-amber-200/30 bg-amber-200/12 px-2 py-0.5 text-[10px] font-medium text-amber-100">
+                Away · Paused
+              </span>
+            )}
+            {isRunningInBackground && !isAway && (
               <span className="rounded-full border border-sky-300/25 bg-sky-300/10 px-2 py-0.5 text-[10px] font-medium text-sky-100">
                 Background
               </span>
@@ -267,8 +276,34 @@ export function VideoStage({
           </div>
         )}
 
+        {/* Calibration First-Time Prompt Banner */}
+        {sourceType === 'webcam' && showCalibrationPrompt && !isCalibrating && (
+          <div className="absolute inset-x-3 bottom-3 z-20 flex flex-col gap-2 rounded-2xl border border-white/15 bg-zinc-950/82 p-3 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-xs text-zinc-200">
+              <Crosshair className="h-4 w-4 shrink-0 text-sky-200" />
+              <span>Sit upright for 5s to calibrate posture accuracy for your camera angle.</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={onStartCalibration}
+                className="rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition hover:bg-white"
+              >
+                Calibrate 5s
+              </button>
+              <button
+                type="button"
+                onClick={onDismissCalibrationPrompt}
+                className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-zinc-300 transition hover:bg-white/10"
+              >
+                Later
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Active Confirmed Detection Pills Overlay */}
-        {sourceType !== 'none' && activeSignals.length > 0 && !isCalibrating && (
+        {sourceType !== 'none' && activeSignals.length > 0 && !isCalibrating && !isAway && (
           <div className="pointer-events-none absolute left-3.5 top-3.5 z-20 flex max-w-[90%] flex-wrap gap-1.5">
             {activeSignals.map((id) => {
               const st = assessment?.signals[id];

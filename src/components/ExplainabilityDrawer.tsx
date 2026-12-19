@@ -1,4 +1,4 @@
-import { Bell, BellOff, EyeOff, RotateCcw, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { Bell, BellOff, EyeOff, RotateCcw, Send, Smartphone, Volume2, VolumeX, X } from 'lucide-react';
 import type {
   CalibrationBaseline,
   ObservationWindowSec,
@@ -19,6 +19,9 @@ interface ExplainabilityDrawerProps {
   onChangeSensitivity: (next: SensitivityConfig) => void;
   soundChimeEnabled: boolean;
   onToggleSoundChime: () => void;
+  hapticsSupported: boolean;
+  hapticsEnabled: boolean;
+  onToggleHaptics: () => void;
   backgroundEnabled: boolean;
   onToggleBackground: () => void;
   notificationsEnabled: boolean;
@@ -44,6 +47,9 @@ export function ExplainabilityDrawer({
   onChangeSensitivity,
   soundChimeEnabled,
   onToggleSoundChime,
+  hapticsSupported,
+  hapticsEnabled,
+  onToggleHaptics,
   backgroundEnabled,
   onToggleBackground,
   notificationsEnabled,
@@ -192,6 +198,32 @@ export function ExplainabilityDrawer({
                   {soundChimeEnabled ? 'On' : 'Muted'}
                 </span>
               </button>
+
+              {hapticsSupported && (
+                <button
+                  type="button"
+                  onClick={onToggleHaptics}
+                  className="liquid-glass-subtle flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs transition hover:bg-white/[0.06]"
+                >
+                  <span className="flex items-center gap-2 text-zinc-200">
+                    <Smartphone
+                      className={`h-4 w-4 shrink-0 ${
+                        hapticsEnabled ? 'text-emerald-200' : 'text-zinc-500'
+                      }`}
+                    />
+                    Mobile Vibration Pulse on High Stress
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      hapticsEnabled
+                        ? 'bg-emerald-300/20 text-emerald-100'
+                        : 'bg-white/[0.06] text-zinc-400'
+                    }`}
+                  >
+                    {hapticsEnabled ? 'On' : 'Off'}
+                  </span>
+                </button>
+              )}
             </div>
           </section>
 

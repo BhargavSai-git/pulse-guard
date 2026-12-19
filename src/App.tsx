@@ -111,6 +111,7 @@ function MonitorApp({ onGoHome }: { onGoHome: () => void }) {
                 canvasRef={monitor.canvasRef}
                 sourceType={monitor.sourceType}
                 isPaused={monitor.isPaused}
+                isAway={monitor.isAway}
                 modelStatus={monitor.modelStatus}
                 modelMessage={monitor.modelMessage}
                 errorMessage={monitor.errorMessage}
@@ -118,6 +119,8 @@ function MonitorApp({ onGoHome }: { onGoHome: () => void }) {
                 onChangeViewMode={handleViewModeChange}
                 isCalibrating={monitor.isCalibrating}
                 calibrationSecondsLeft={monitor.calibrationSecondsLeft}
+                showCalibrationPrompt={monitor.showCalibrationPrompt}
+                onDismissCalibrationPrompt={monitor.dismissCalibrationPrompt}
                 baseline={monitor.baseline}
                 diagnostics={monitor.diagnostics}
                 assessment={monitor.assessment}
@@ -140,6 +143,7 @@ function MonitorApp({ onGoHome }: { onGoHome: () => void }) {
               <StressMeterPanel
                 assessment={monitor.assessment}
                 windowSeconds={monitor.windowSeconds}
+                isAway={monitor.isAway}
                 onDismissAlert={monitor.dismissAlert}
                 onStartGuidedBreak={() => setBreakModalOpen(true)}
                 notificationsEnabled={monitor.notificationsEnabled}
@@ -201,6 +205,9 @@ function MonitorApp({ onGoHome }: { onGoHome: () => void }) {
             onChangeSensitivity={monitor.setSensitivity}
             soundChimeEnabled={monitor.soundChimeEnabled}
             onToggleSoundChime={() => monitor.setSoundChimeEnabled((v) => !v)}
+            hapticsSupported={monitor.hapticsSupported}
+            hapticsEnabled={monitor.hapticsEnabled}
+            onToggleHaptics={() => monitor.setHapticsEnabled(!monitor.hapticsEnabled)}
             backgroundEnabled={monitor.backgroundEnabled}
             onToggleBackground={() => monitor.setBackgroundEnabled(!monitor.backgroundEnabled)}
             notificationsEnabled={monitor.notificationsEnabled}

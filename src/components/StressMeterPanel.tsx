@@ -17,6 +17,7 @@ import { SIGNAL_DEFINITIONS } from '../vision/signalExtractor';
 interface StressMeterPanelProps {
   assessment: TemporalAssessment | null;
   windowSeconds: number;
+  isAway?: boolean;
   onDismissAlert: () => void;
   onStartGuidedBreak: () => void;
   notificationsEnabled: boolean;
@@ -40,6 +41,7 @@ const ORDERED_SIGNALS: SignalId[] = [
 export function StressMeterPanel({
   assessment,
   windowSeconds,
+  isAway = false,
   onDismissAlert,
   onStartGuidedBreak,
   notificationsEnabled,
@@ -172,7 +174,7 @@ export function StressMeterPanel({
                 Current Mood
               </div>
               <p className="mt-0.5 text-sm font-medium text-zinc-100">
-                {assessment?.emotion ?? 'Waiting for feed'}
+                {isAway ? 'Away from desk' : (assessment?.emotion ?? 'Waiting for feed')}
               </p>
             </div>
           </div>
