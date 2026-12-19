@@ -17,17 +17,17 @@
       <stop offset="100%" stop-color="#f0f9ff" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#rim)" stroke-width="2" />
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#bg)" stroke="url(#rim)" stroke-width="2" />
   <path
-    d="M11 32h6l3.2-6.5 3.6 10 4.8-20.5 4.8 29 4.5-19 3.6 10 2.5-3H53"
+    d="M12 32h5.5l3-6.5 3.4 10 4.6-20.5 4.7 29 4.4-19 3.4 10 2.4-3H52"
     stroke="#60a5fa"
-    stroke-opacity="0.45"
-    stroke-width="6.5"
+    stroke-opacity="0.4"
+    stroke-width="6"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
   <path
-    d="M11 32h6l3.2-6.5 3.6 10 4.8-20.5 4.8 29 4.5-19 3.6 10 2.5-3H53"
+    d="M12 32h5.5l3-6.5 3.4 10 4.6-20.5 4.7 29 4.4-19 3.4 10 2.4-3H52"
     stroke="url(#wave)"
     stroke-width="3.2"
     stroke-linecap="round"
